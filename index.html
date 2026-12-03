@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PocketWise is a student budget tracker for expenses, monthly budgets, and savings goals." />
+  <title>PocketWise — Student Money Planner</title>
+  <style>
+    :root {
+      --ink: #201d38;
+      --ink-soft: #625e75;
+      --paper: #f5f2e9;
+      --white: #fffefa;
+      --sidebar: #25223f;
+      --sidebar-soft: #353150;
+      --line: #e8e3d8;
+      --lime: #d7f36b;
+      --lime-deep: #a6c936;
+      --orange: #ff754a;
+      --blue: #5969ed;
+      --purple: #9a78eb;
+      --green: #27846a;
+      --red: #d84a55;
+      --shadow: 0 12px 34px rgba(40, 34, 56, .07);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid rgba(89, 105, 237, .42); outline-offset: 3px; }
+    a { color: inherit; }
+    .app-shell { display: grid; grid-template-columns: 244px minmax(0, 1fr); gap: 28px; width: min(1500px, calc(100% - 36px)); margin: 0 auto; padding: 22px 0 30px; align-items: start; }
+    .sidebar { background: var(--sidebar); color: #f8f6ff; border-radius: 27px; min-height: calc(100vh - 44px); padding: 24px 17px 18px; display: flex; flex-direction: column; position: sticky; top: 22px; box-shadow: 0 18px 48px rgba(37, 34, 63, .15); }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 25px; }
+    .brand-mark { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 15px; background: var(--lime); color: var(--ink); font-size: 25px; font-weight: 950; box-shadow: 4px 4px 0 rgba(255, 117, 74, .85); }
+    .brand-name { font-size: 1.28rem; font-weight: 950; letter-spacing: -.06em; line-height: 1.05; }
+    .brand-name span { color: var(--lime); }
+    .brand-sub { font-size: .69rem; color: #b8b4d1; margin-top: 5px; }
+    .side-label { padding: 0 12px; margin: 7px 0 10px; color: #918da9; text-transform: uppercase; letter-spacing: .14em; font-size: .64rem; font-weight: 850; }
+    .side-nav { display: grid; gap: 6px; }
+    .side-nav a { text-decoration: none; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 13px; color: #cfccdf; font-size: .86rem; font-weight: 700; transition: background .15s ease, color .15s ease, transform .15s ease; }
+    .side-nav a:hover { background: var(--sidebar-soft); color: #fff; transform: translateX(2px); }
+    .side-nav a.active { background: var(--lime); color: var(--ink); }
+    .nav-icon { display: inline-grid; place-items: center; width: 25px; font-size: 1.05rem; }
+    .sidebar-spacer { flex: 1; min-height: 34px; }
+    .side-tip { border: 1px solid #4b466b; background: linear-gradient(150deg, #393554, #2d2a49); border-radius: 18px; padding: 15px; }
+    .side-tip-icon { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 11px; color: var(--ink); background: var(--orange); font-size: 1rem; margin-bottom: 13px; }
+    .side-tip strong { display: block; font-size: .88rem; }
+    .side-tip p { margin: 5px 0 0; font-size: .75rem; line-height: 1.55; color: #c5c1d7; }
+    .sidebar-foot { color: #8e8aa7; font-size: .69rem; padding: 18px 10px 0; }
+    .workspace { min-width: 0; padding: 3px 0 10px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+    .crumb { font-size: .74rem; font-weight: 850; color: #777188; text-transform: uppercase; letter-spacing: .13em; }
+    .crumb strong { color: var(--ink); }
+    .top-actions { display: flex; align-items: center; gap: 13px; }
+    .month-wrap { display: flex; align-items: center; gap: 10px; border: 1px solid #e6e1d6; background: var(--white); padding: 7px 10px 7px 13px; border-radius: 14px; box-shadow: 0 4px 15px rgba(40,34,56,.035); }
+    .tiny-label { color: #817b8f; font-size: .67rem; text-transform: uppercase; letter-spacing: .11em; font-weight: 850; }
+    .month-control { border: 0; padding: 5px 0; background: transparent; color: var(--ink); font-size: .8rem; font-weight: 800; min-width: 132px; }
+    .profile-dot { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--orange); color: #2a1c28; font-weight: 950; border: 3px solid var(--white); box-shadow: 0 0 0 1px #f0b29d; }
+    .hero { display: flex; align-items: center; justify-content: space-between; gap: 25px; min-height: 240px; padding: clamp(24px, 3vw, 40px); margin-bottom: 20px; border-radius: 28px; position: relative; overflow: hidden; background: var(--lime); color: var(--ink); box-shadow: 0 14px 0 rgba(32,29,56,.04); }
+    .hero::before { content: ""; width: 300px; height: 300px; position: absolute; border: 42px solid rgba(32,29,56,.08); border-radius: 50%; right: 9%; top: -138px; }
+    .hero::after { content: "₹"; position: absolute; right: 15%; bottom: -68px; font-size: 18rem; line-height: .9; font-weight: 950; letter-spacing: -.12em; transform: rotate(-12deg); color: rgba(32,29,56,.065); pointer-events: none; }
+    .hero-copy, .hero-side { position: relative; z-index: 1; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: .69rem; font-weight: 950; text-transform: uppercase; letter-spacing: .14em; }
+    .eyebrow::before { content: ""; width: 23px; height: 3px; border-radius: 4px; background: var(--orange); }
+    h1 { font-size: clamp(2.4rem, 4vw, 4.25rem); line-height: .99; letter-spacing: -.075em; margin: 0; max-width: 700px; }
+    .hero h1 em { font-style: normal; color: var(--orange); text-shadow: 2px 2px 0 var(--ink); }
+    .hero-copy > p:not(.eyebrow) { max-width: 545px; margin: 17px 0 0; color: #454253; font-size: .93rem; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .hero-btn { text-decoration: none; border: 2px solid var(--ink); background: var(--ink); color: #fff; border-radius: 12px; padding: 10px 15px; font-size: .78rem; font-weight: 850; transition: transform .15s ease, box-shadow .15s ease; }
+    .hero-btn:hover { transform: translateY(-2px); box-shadow: 4px 4px 0 var(--orange); }
+    .hero-btn.secondary { color: var(--ink); background: transparent; }
+    .hero-side { min-width: 172px; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; text-align: right; }
+    .hero-sticker { display: grid; place-items: center; width: 118px; height: 118px; border-radius: 50%; background: var(--orange); color: var(--ink); border: 3px solid var(--ink); font-size: 2.5rem; font-weight: 950; transform: rotate(9deg); box-shadow: 7px 7px 0 var(--ink); margin: auto 8px 20px 0; }
+    .hero-side strong { display: block; font-size: .9rem; }
+    .hero-side span { display: block; font-size: .76rem; color: #565044; margin-top: 2px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
+    .stat-card { background: var(--white); border: 1px solid #e9e3d7; border-radius: 19px; padding: 18px; min-height: 145px; position: relative; overflow: hidden; box-shadow: 0 5px 18px rgba(40,34,56,.035); transition: transform .18s ease, box-shadow .18s ease; }
+    .stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .stat-card::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 5px 5px 0; background: var(--blue); }
+    .stat-card:nth-child(2)::before { background: var(--orange); }
+    .stat-card:nth-child(3)::before { background: var(--green); }
+    .stat-card:nth-child(4)::before { background: var(--purple); }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; gap: 7px; }
+    .stat-card .tiny-label { color: #797387; letter-spacing: .08em; font-size: .62rem; }
+    .stat-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; font-size: 1.05rem; color: var(--ink); background: #e9eaff; }
+    .stat-card:nth-child(2) .stat-icon { background: #ffe2d6; }
+    .stat-card:nth-child(3) .stat-icon { background: #e2f3ce; }
+    .stat-card:nth-child(4) .stat-icon { background: #eee3ff; }
+    .stat-value { margin-top: 14px; font-weight: 950; letter-spacing: -.055em; font-size: clamp(1.22rem, 1.8vw, 1.85rem); overflow-wrap: anywhere; color: var(--ink); }
+    .stat-foot { color: #827c90; font-size: .73rem; margin-top: 4px; }
+    .positive { color: var(--green) !important; }
+    .warning { color: #b96b16 !important; }
+    .negative { color: var(--red) !important; }
+    .main-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); gap: 19px; align-items: start; }
+    .left-stack, .right-stack { display: grid; gap: 19px; min-width: 0; }
+    .panel { padding: 23px; border: 1px solid #e9e3d7; border-radius: var(--radius); background: var(--white); box-shadow: 0 5px 18px rgba(40,34,56,.035); min-width: 0; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 20px; }
+    h2 { font-size: 1.08rem; margin: 0; letter-spacing: -.035em; }
+    .panel-subtitle { color: #817b8f; font-size: .78rem; margin-top: 5px; }
+    .pill { background: #f0f0d7; color: #5e642c; border: 1px solid #e0e5b9; padding: 5px 9px; font-size: .68rem; border-radius: 999px; white-space: nowrap; font-weight: 850; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    label { color: #514b63; font-size: .77rem; font-weight: 800; }
+    input, select { width: 100%; min-width: 0; color: var(--ink); background: #f8f6f0; border: 1px solid #e3ded2; border-radius: 12px; padding: 12px 13px; transition: border-color .15s ease, box-shadow .15s ease, background .15s ease; }
+    input:focus, select:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px rgba(89,105,237,.11); outline: none; }
+    input::placeholder { color: #aaa4b2; }
+    input[type="date"], input[type="month"] { color-scheme: light; }
+    select option { background: #fffefa; color: var(--ink); }
+    .primary-btn { width: 100%; border: 2px solid var(--ink); border-radius: 12px; padding: 12px 15px; margin-top: 16px; background: var(--orange); color: var(--ink); font-weight: 950; box-shadow: 4px 4px 0 var(--ink); transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+    .primary-btn:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); filter: saturate(1.08); }
+    .secondary-btn { color: var(--ink); border: 1px solid #ded8ca; background: #f3f0e8; border-radius: 11px; padding: 8px 11px; font-size: .74rem; font-weight: 850; white-space: nowrap; }
+    .secondary-btn:hover { background: var(--lime); border-color: var(--lime-deep); }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .progress-block { margin-top: 20px; }
+    .progress-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #817b8f; font-size: .75rem; margin-bottom: 8px; }
+    .progress-head strong { color: var(--ink); font-size: .78rem; }
+    .progress-track { height: 11px; border-radius: 50px; background: #eeeae0; overflow: hidden; border: 1px solid #e5dfd3; }
+    .progress-fill { height: 100%; width: 0; border-radius: inherit; background: var(--blue); transition: width .3s ease; }
+    .progress-fill.goal { background: var(--purple); }
+    .chart-list { display: grid; gap: 18px; }
+    .category-row { display: grid; grid-template-columns: minmax(87px, .72fr) 1.35fr auto; align-items: center; gap: 10px; font-size: .77rem; }
+    .category-name { display: flex; align-items: center; gap: 8px; color: #514b63; font-weight: 750; }
+    .category-dot { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; background: var(--blue); }
+    .category-track { height: 9px; background: #eeeae0; border-radius: 99px; overflow: hidden; }
+    .category-fill { height: 100%; border-radius: 99px; background: var(--blue); }
+    .category-amount { color: #817b8f; font-variant-numeric: tabular-nums; text-align: right; font-size: .73rem; }
+    .empty-chart { padding: 22px 12px; text-align: center; background: #f8f6f0; border: 1px dashed #d7d0c4; border-radius: 14px; color: #817b8f; font-size: .82rem; }
+    .transaction-tools { display: flex; gap: 9px; align-items: center; }
+    .search-input { width: 160px; padding: 9px 10px; font-size: .77rem; }
+    .transactions { display: grid; gap: 0; }
+    .transaction { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto auto; align-items: center; gap: 11px; padding: 13px 0; border-bottom: 1px solid #eee9df; }
+    .transaction:last-child { border-bottom: 0; }
+    .transaction-icon { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: #f0edff; font-size: 1.08rem; }
+    .transaction-title { font-weight: 850; font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+    .transaction-meta { color: #8a8497; font-size: .7rem; margin-top: 3px; }
+    .transaction-amount { font-weight: 950; font-size: .82rem; white-space: nowrap; color: var(--ink); }
+    .delete-btn { border: 1px solid transparent; background: transparent; color: #a9a2b0; font-size: 1.15rem; width: 30px; height: 32px; border-radius: 9px; }
+    .delete-btn:hover { color: var(--red); background: #fff0ed; border-color: #ffd2c6; }
+    .empty-state { text-align: center; padding: 29px 12px; color: #817b8f; }
+    .empty-state .empty-icon { font-size: 2rem; margin-bottom: 8px; }
+    .empty-state strong { color: var(--ink); display: block; margin-bottom: 4px; }
+    #moneyTip { background: #f4f0ff; border-left: 4px solid var(--purple); padding: 15px 16px; border-radius: 0 13px 13px 0; color: #625677 !important; line-height: 1.7; }
+    .footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: #898296; font-size: .71rem; margin: 22px 3px 0; }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px); background: var(--sidebar); color: #fff; padding: 12px 17px; border-radius: 13px; font-size: .83rem; font-weight: 800; box-shadow: 0 15px 40px rgba(32,29,56,.2); opacity: 0; pointer-events: none; transition: all .22s ease; z-index: 10; border: 1px solid #4b466b; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .note { color: #817b8f; font-size: .73rem; margin-top: 12px; }
+    @media (max-width: 1180px) { .app-shell { grid-template-columns: 205px minmax(0,1fr); gap: 18px; } .sidebar { padding-inline: 12px; } .stats { grid-template-columns: repeat(2, minmax(0,1fr)); } .main-grid { grid-template-columns: minmax(0,1fr); } .right-stack { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; } .right-stack .panel:first-child { grid-column: 1 / -1; } }
+    @media (max-width: 760px) { .app-shell { display: block; width: min(100% - 24px, 620px); padding-top: 12px; } .sidebar { position: static; min-height: 0; margin-bottom: 20px; padding: 14px; border-radius: 20px; } .brand { padding: 0 4px 13px; } .brand-mark { width: 39px; height: 39px; flex-basis: 39px; border-radius: 13px; } .brand-name { font-size: 1.13rem; } .brand-sub { font-size: .64rem; } .side-label, .sidebar-spacer, .side-tip, .sidebar-foot { display: none; } .side-nav { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; } .side-nav a { flex: 0 0 auto; padding: 9px 11px; font-size: .75rem; } .nav-icon { width: auto; } .workspace { padding-top: 0; } .topbar { margin-bottom: 17px; } .crumb { font-size: .63rem; } .profile-dot { display: none; } .month-wrap { gap: 5px; padding: 5px 8px; } .month-wrap .tiny-label { display: none; } .month-control { min-width: 120px; font-size: .76rem; } .hero { min-height: 0; padding: 25px 22px; border-radius: 23px; align-items: flex-start; } .hero::before { right: -100px; top: -125px; } .hero::after { right: 4%; bottom: -30px; font-size: 10rem; } .hero-side { min-width: 70px; justify-content: flex-end; align-items: flex-end; } .hero-sticker { width: 66px; height: 66px; font-size: 1.55rem; margin: 0 2px 12px 0; box-shadow: 4px 4px 0 var(--ink); } .hero-side strong { font-size: .75rem; } .hero-side span { font-size: .65rem; } h1 { font-size: clamp(2.15rem, 8vw, 3.3rem); } .hero-copy > p:not(.eyebrow) { font-size: .82rem; max-width: 390px; } .hero-cta { margin-top: 17px; } .hero-btn { padding: 9px 11px; font-size: .72rem; } .stats { gap: 9px; margin-bottom: 15px; } .stat-card { padding: 14px 12px; min-height: 126px; border-radius: 16px; } .stat-card .tiny-label { font-size: .58rem; letter-spacing: .045em; } .stat-icon { width: 31px; height: 31px; border-radius: 10px; } .stat-value { font-size: 1.22rem; margin-top: 12px; } .stat-foot { font-size: .67rem; } .panel { padding: 17px; border-radius: 18px; } .left-stack, .right-stack { gap: 14px; } .main-grid { gap: 14px; } .right-stack { grid-template-columns: 1fr; } .right-stack .panel:first-child { grid-column: auto; } .form-grid, .settings-grid { grid-template-columns: 1fr 1fr; gap: 11px; } .field.full { grid-column: 1 / -1; } .transaction-tools { align-items: stretch; flex-direction: column; } .search-input { width: 100%; } .transaction { grid-template-columns: 36px minmax(0,1fr) auto; gap: 9px; } .transaction-icon { width: 35px; height: 35px; } .transaction .delete-btn { grid-column: 3; grid-row: 1; } .transaction-amount { grid-column: 2; grid-row: 2; margin-top: -7px; justify-self: start; font-size: .76rem; } .category-row { grid-template-columns: 94px 1fr auto; gap: 8px; } .category-name { font-size: .7rem; } .category-amount { font-size: .67rem; } .footer { font-size: .66rem; } }
+    @media (max-width: 390px) { .hero-side { display: none; } .form-grid, .settings-grid { grid-template-columns: 1fr; } .field.full { grid-column: auto; } .stats { grid-template-columns: 1fr 1fr; } .stat-value { font-size: 1.1rem; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand" aria-label="PocketWise home">
+        <div class="brand-mark">₹</div>
+        <div><div class="brand-name">pocket<span>wise</span></div><div class="brand-sub">Make every rupee count.</div></div>
+      </div>
+      <div class="side-label">Workspace</div>
+      <nav class="side-nav">
+        <a class="active" href="#overview"><span class="nav-icon">▦</span> Overview</a>
+        <a href="#addExpensePanel"><span class="nav-icon">＋</span> Add expense</a>
+        <a href="#transactionsPanel"><span class="nav-icon">↗</span> Transactions</a>
+        <a href="#planPanel"><span class="nav-icon">◎</span> Monthly plan</a>
+        <a href="#categoryPanel"><span class="nav-icon">◔</span> Insights</a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="side-tip">
+        <div class="side-tip-icon">✦</div>
+        <strong>Small steps. Big goals.</strong>
+        <p>Check in with your spending often. You’re building a habit, not chasing perfection.</p>
+      </div>
+      <div class="sidebar-foot">POCKETWISE · STUDENT EDITION</div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="crumb">Your workspace <span aria-hidden="true">/</span> <strong>Overview</strong></div>
+        <div class="top-actions">
+          <div class="month-wrap"><span class="tiny-label">Viewing</span><input class="month-control" type="month" id="selectedMonth" aria-label="Choose month" /></div>
+          <div class="profile-dot" aria-label="Student profile">PW</div>
+        </div>
+      </header>
+
+      <section class="hero" id="overview">
+        <div class="hero-copy">
+          <p class="eyebrow">Your student money planner</p>
+          <h1>Spend smart.<br />Live <em>more.</em></h1>
+          <p>One clear view of your budget, everyday expenses, and the goals you’re saving up for.</p>
+          <div class="hero-cta"><a class="hero-btn" href="#addExpensePanel">＋ Log an expense</a><a class="hero-btn secondary" href="#planPanel">Set your monthly plan ↗</a></div>
+        </div>
+        <div class="hero-side"><div class="hero-sticker">₹</div><strong id="monthGreeting">Your money, your plan.</strong><span>Small steps add up.</span></div>
+      </section>
+
+      <section class="stats" aria-label="Monthly overview">
+        <article class="stat-card"><div class="stat-top"><span class="tiny-label">Monthly budget</span><span class="stat-icon">◈</span></div><div class="stat-value" id="budgetTotal">₹0</div><div class="stat-foot">Your spending limit</div></article>
+        <article class="stat-card"><div class="stat-top"><span class="tiny-label">Total spent</span><span class="stat-icon">↗</span></div><div class="stat-value" id="spentTotal">₹0</div><div class="stat-foot" id="spentFoot">No expenses recorded yet</div></article>
+        <article class="stat-card"><div class="stat-top"><span class="tiny-label">Money left</span><span class="stat-icon">✦</span></div><div class="stat-value" id="remainingTotal">₹0</div><div class="stat-foot" id="remainingFoot">Set a budget to get started</div></article>
+        <article class="stat-card"><div class="stat-top"><span class="tiny-label">Saved so far</span><span class="stat-icon">♡</span></div><div class="stat-value" id="savedTotal">₹0</div><div class="stat-foot" id="savedFoot">Your savings progress</div></article>
+      </section>
+
+      <div class="main-grid">
+        <div class="left-stack">
+          <section class="panel" id="addExpensePanel">
+            <div class="panel-heading"><div><h2>Add an expense</h2><div class="panel-subtitle">Log what you spend. No judgment, just awareness.</div></div><span class="pill">Quick entry</span></div>
+            <form id="expenseForm">
+              <div class="form-grid">
+                <div class="field"><label for="expenseName">What did you spend on?</label><input id="expenseName" name="expenseName" placeholder="e.g. Lunch, bus pass" maxlength="70" required /></div>
+                <div class="field"><label for="expenseAmount">Amount (₹)</label><input id="expenseAmount" name="expenseAmount" type="number" min="0.01" max="100000000" step="0.01" placeholder="e.g. 120" required /></div>
+                <div class="field"><label for="expenseCategory">Category</label><select id="expenseCategory" name="expenseCategory"><option value="Food">🍜 Food</option><option value="Transport">🚌 Transport</option><option value="Education">📚 Education</option><option value="Shopping">🛍️ Shopping</option><option value="Bills">🧾 Bills</option><option value="Entertainment">🎮 Entertainment</option><option value="Health">🩺 Health</option><option value="Other">✦ Other</option></select></div>
+                <div class="field"><label for="expenseDate">Date</label><input id="expenseDate" name="expenseDate" type="date" required /></div>
+                <div class="field full"><label for="expenseNote">Note (optional)</label><input id="expenseNote" name="expenseNote" placeholder="Any detail you want to remember" maxlength="120" /></div>
+              </div>
+              <button type="submit" class="primary-btn">＋ Add expense</button>
+            </form>
+          </section>
+
+          <section class="panel" id="transactionsPanel">
+            <div class="panel-heading"><div><h2>Recent transactions</h2><div class="panel-subtitle" id="transactionSubtitle">Your spending history for this month.</div></div><button type="button" class="secondary-btn" id="exportBtn">Export CSV ↓</button></div>
+            <div class="transaction-tools" style="margin-bottom:10px"><input class="search-input" type="search" id="searchTransactions" placeholder="Search expenses…" aria-label="Search expenses" /><select class="search-input" id="filterCategory" aria-label="Filter by category"><option value="All">All categories</option><option>Food</option><option>Transport</option><option>Education</option><option>Shopping</option><option>Bills</option><option>Entertainment</option><option>Health</option><option>Other</option></select></div>
+            <div class="transactions" id="transactionsList" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <div class="right-stack">
+          <section class="panel" id="planPanel">
+            <div class="panel-heading"><div><h2>Your monthly plan</h2><div class="panel-subtitle">Give every rupee a purpose.</div></div><span class="pill">Edit anytime</span></div>
+            <form id="settingsForm">
+              <div class="settings-grid">
+                <div class="field"><label for="monthlyBudget">Monthly budget (₹)</label><input id="monthlyBudget" type="number" min="0" max="100000000" step="1" placeholder="e.g. 8000" /></div>
+                <div class="field"><label for="savingsGoal">Savings goal (₹)</label><input id="savingsGoal" type="number" min="0" max="100000000" step="1" placeholder="e.g. 2000" /></div>
+                <div class="field full"><label for="savedAmount">Amount already saved this month (₹)</label><input id="savedAmount" type="number" min="0" max="100000000" step="1" placeholder="e.g. 500" /></div>
+              </div>
+              <button type="submit" class="primary-btn">Save monthly plan</button>
+            </form>
+            <div class="progress-block"><div class="progress-head"><span>Budget used</span><strong id="budgetPercent">0%</strong></div><div class="progress-track"><div class="progress-fill" id="budgetProgress"></div></div><div class="progress-head" style="margin-top:8px"><span id="budgetProgressText">₹0 of ₹0 spent</span><span id="budgetStatus">Set a budget</span></div></div>
+            <div class="progress-block"><div class="progress-head"><span>Savings goal</span><strong id="goalPercent">0%</strong></div><div class="progress-track"><div class="progress-fill goal" id="goalProgress"></div></div><div class="progress-head" style="margin-top:8px"><span id="goalProgressText">₹0 saved</span><span id="goalStatus">Set a goal</span></div></div>
+          </section>
+
+          <section class="panel" id="categoryPanel">
+            <div class="panel-heading"><div><h2>Spending breakdown</h2><div class="panel-subtitle">Where your money went this month.</div></div><span class="pill">By category</span></div>
+            <div class="chart-list" id="categoryChart"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-heading" style="margin-bottom:12px"><div><h2>Money tip</h2><div class="panel-subtitle">A small habit worth trying</div></div><span class="stat-icon">✧</span></div>
+            <p id="moneyTip" style="margin:0;font-size:.86rem">Try tracking every expense for one week. You may spot a pattern you didn't notice before.</p>
+          </section>
+        </div>
+      </div>
+      <footer class="footer"><span>© <span id="yearNow"></span> PocketWise · Made for student life.</span><span>Your data stays in this browser on this device.</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (function () {
+      'use strict';
+      const STORAGE_KEY = 'pocketwise-v1-data';
+      const categories = {
+        Food: { icon: '🍜', color: '#38d9f5' },
+        Transport: { icon: '🚌', color: '#7d9bff' },
+        Education: { icon: '📚', color: '#b69bff' },
+        Shopping: { icon: '🛍️', color: '#ffbd69' },
+        Bills: { icon: '🧾', color: '#ff8292' },
+        Entertainment: { icon: '🎮', color: '#5de0b0' },
+        Health: { icon: '🩺', color: '#f18ee3' },
+        Other: { icon: '✦', color: '#9bb1c8' }
+      };
+      const $ = (id) => document.getElementById(id);
+      const today = localDateString(new Date());
+      let data = loadData();
+      let toastTimer;
+
+      function localDateString(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      function monthKey(dateString) { return String(dateString || today).slice(0, 7); }
+      function currentMonth() { return $('selectedMonth').value || monthKey(today); }
+      function loadData() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          return {
+            expenses: Array.isArray(saved.expenses) ? saved.expenses : [],
+            plans: saved.plans && typeof saved.plans === 'object' ? saved.plans : {}
+          };
+        } catch (error) { return { expenses: [], plans: {} }; }
+      }
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          return true;
+        } catch (error) {
+          showToast('Could not save locally. Check browser storage settings.');
+          return false;
+        }
+      }
+      function money(amount) {
+        return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(amount) || 0);
+      }
+      function numberValue(value) { const n = Number(value); return Number.isFinite(n) && n >= 0 ? n : 0; }
+      function planForMonth(month) {
+        if (!data.plans[month]) data.plans[month] = { budget: 0, goal: 0, saved: 0 };
+        return data.plans[month];
+      }
+      function monthlyExpenses(month) { return data.expenses.filter(item => monthKey(item.date) === month); }
+      function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+      }
+      function formatDate(dateString) {
+        const d = new Date(`${dateString}T12:00:00`);
+        return Number.isNaN(d.getTime()) ? dateString : new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(d);
+      }
+      function prettyMonth(month) {
+        const d = new Date(`${month}-01T12:00:00`);
+        return Number.isNaN(d.getTime()) ? 'this month' : new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(d);
+      }
+      function showToast(message) {
+        const toast = $('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2300);
+      }
+      function sum(items) { return items.reduce((total, item) => total + Number(item.amount || 0), 0); }
+
+      function render() {
+        const month = currentMonth();
+        const plan = planForMonth(month);
+        const expenses = monthlyExpenses(month).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+        const spent = sum(expenses);
+        const remaining = plan.budget - spent;
+        const usedPct = plan.budget > 0 ? spent / plan.budget * 100 : 0;
+        const safeUsedPct = Math.min(100, usedPct);
+        const goalPct = plan.goal > 0 ? plan.saved / plan.goal * 100 : 0;
+        const safeGoalPct = Math.min(100, goalPct);
+
+        $('monthGreeting').textContent = prettyMonth(month);
+        $('budgetTotal').textContent = money(plan.budget);
+        $('spentTotal').textContent = money(spent);
+        $('remainingTotal').textContent = money(remaining);
+        $('savedTotal').textContent = money(plan.saved);
+        $('spentFoot').textContent = `${expenses.length} expense${expenses.length === 1 ? '' : 's'} recorded`;
+        $('remainingFoot').textContent = remaining < 0 ? `${money(Math.abs(remaining))} over budget` : plan.budget > 0 ? `${Math.round((remaining / plan.budget) * 100)}% of budget left` : 'Set a budget to get started';
+        $('remainingTotal').className = `stat-value ${remaining < 0 ? 'negative' : 'positive'}`;
+        $('remainingFoot').className = `stat-foot ${remaining < 0 ? 'negative' : ''}`;
+        $('savedFoot').textContent = plan.goal > 0 ? `${Math.min(100, Math.round(goalPct))}% of savings goal` : 'Set a savings goal';
+
+        $('budgetPercent').textContent = plan.budget > 0 ? `${Math.round(usedPct)}%` : '—';
+        $('budgetProgress').style.width = `${safeUsedPct}%`;
+        $('budgetProgress').style.background = usedPct > 100 ? 'var(--red)' : usedPct >= 80 ? 'var(--orange)' : '';
+        $('budgetProgressText').textContent = `${money(spent)} of ${money(plan.budget)} spent`;
+        $('budgetStatus').textContent = plan.budget <= 0 ? 'Set a budget' : usedPct > 100 ? 'Over budget' : usedPct >= 80 ? 'Almost there' : 'On track';
+        $('budgetStatus').className = usedPct > 100 ? 'negative' : usedPct >= 80 ? 'warning' : 'positive';
+        $('goalPercent').textContent = plan.goal > 0 ? `${Math.round(goalPct)}%` : '—';
+        $('goalProgress').style.width = `${safeGoalPct}%`;
+        $('goalProgressText').textContent = `${money(plan.saved)} of ${money(plan.goal)}`;
+        $('goalStatus').textContent = plan.goal <= 0 ? 'Set a goal' : plan.saved >= plan.goal ? 'Goal reached!' : `${money(Math.max(0, plan.goal - plan.saved))} to go`;
+        $('goalStatus').className = plan.goal > 0 && plan.saved >= plan.goal ? 'positive' : '';
+
+        $('monthlyBudget').value = plan.budget || '';
+        $('savingsGoal').value = plan.goal || '';
+        $('savedAmount').value = plan.saved || '';
+        $('transactionSubtitle').textContent = `${expenses.length} transaction${expenses.length === 1 ? '' : 's'} in ${prettyMonth(month)}.`;
+        renderChart(expenses);
+        renderTransactions(expenses);
+        renderTip(spent, plan, expenses);
+      }
+
+      function renderChart(expenses) {
+        const chart = $('categoryChart');
+        if (!expenses.length) {
+          chart.innerHTML = '<div class="empty-chart">Your category breakdown will appear after you add an expense.</div>';
+          return;
+        }
+        const totals = {};
+        expenses.forEach(item => { totals[item.category] = (totals[item.category] || 0) + Number(item.amount || 0); });
+        const allSpent = sum(expenses) || 1;
+        const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+        chart.innerHTML = sorted.map(([name, amount]) => {
+          const category = categories[name] || categories.Other;
+          const pct = amount / allSpent * 100;
+          return `<div class="category-row"><div class="category-name"><span class="category-dot" style="background:${category.color}"></span><span>${escapeHtml(name)}</span></div><div class="category-track"><div class="category-fill" style="width:${pct}%;background:${category.color}"></div></div><div class="category-amount">${money(amount)}</div></div>`;
+        }).join('');
+      }
+
+      function renderTransactions(expenses) {
+        const list = $('transactionsList');
+        const query = $('searchTransactions').value.trim().toLowerCase();
+        const category = $('filterCategory').value;
+        const filtered = expenses.filter(item => {
+          const matchesQuery = !query || `${item.name} ${item.note || ''} ${item.category}`.toLowerCase().includes(query);
+          return matchesQuery && (category === 'All' || item.category === category);
+        });
+        if (!filtered.length) {
+          const hasFilters = query || category !== 'All';
+          list.innerHTML = `<div class="empty-state"><div class="empty-icon">${hasFilters ? '⌕' : '🧾'}</div><strong>${hasFilters ? 'No matching expenses' : 'Nothing logged yet'}</strong><span>${hasFilters ? 'Try another search or category.' : 'Add your first expense above to see it here.'}</span></div>`;
+          return;
+        }
+        list.innerHTML = filtered.map(item => {
+          const categoryInfo = categories[item.category] || categories.Other;
+          const note = item.note ? ` · ${escapeHtml(item.note)}` : '';
+          return `<article class="transaction"><div class="transaction-icon">${categoryInfo.icon}</div><div style="min-width:0"><div class="transaction-title" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div><div class="transaction-meta">${escapeHtml(item.category)} · ${formatDate(item.date)}${note}</div></div><div class="transaction-amount">−${money(item.amount)}</div><button class="delete-btn" type="button" data-delete="${escapeHtml(item.id)}" aria-label="Delete ${escapeHtml(item.name)}" title="Delete expense">×</button></article>`;
+        }).join('');
+      }
+
+      function renderTip(spent, plan, expenses) {
+        let tip = 'Try tracking every expense for one week. You may spot a pattern you didn\'t notice before.';
+        if (!expenses.length) tip = 'Start with even the small purchases—snacks, bus fares, and coffees can add up over a month.';
+        else if (plan.budget > 0 && spent > plan.budget) tip = 'You are over your planned budget. Review the category breakdown and choose one flexible expense to reduce next month.';
+        else if (plan.budget > 0 && spent / plan.budget >= .8) tip = 'You have used at least 80% of this month’s budget. Check what is left to pay before making extra purchases.';
+        else {
+          const sorted = Object.entries(expenses.reduce((acc, item) => { acc[item.category] = (acc[item.category] || 0) + Number(item.amount || 0); return acc; }, {})).sort((a, b) => b[1] - a[1]);
+          if (sorted.length) tip = `${sorted[0][0]} is your biggest spending category this month. A small change there could make a noticeable difference.`;
+          if (plan.goal > 0 && plan.saved >= plan.goal) tip = 'You have reached your savings goal for this month—great work. Consider keeping the habit going next month.';
+        }
+        $('moneyTip').textContent = tip;
+      }
+
+      $('selectedMonth').value = monthKey(today);
+      $('expenseDate').value = today;
+      $('yearNow').textContent = new Date().getFullYear();
+      $('selectedMonth').addEventListener('change', render);
+      $('expenseForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        const name = $('expenseName').value.trim();
+        const amount = Number($('expenseAmount').value);
+        const category = $('expenseCategory').value;
+        const date = $('expenseDate').value;
+        const note = $('expenseNote').value.trim();
+        if (!name) { showToast('Add a name for this expense.'); $('expenseName').focus(); return; }
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) { showToast('Enter a valid amount greater than zero.'); $('expenseAmount').focus(); return; }
+        if (!date || Number.isNaN(new Date(`${date}T12:00:00`).getTime())) { showToast('Choose a valid expense date.'); $('expenseDate').focus(); return; }
+        const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        data.expenses.push({ id, name, amount: Math.round(amount * 100) / 100, category: categories[category] ? category : 'Other', date, note, createdAt: Date.now() });
+        $('selectedMonth').value = monthKey(date);
+        persist();
+        this.reset();
+        $('expenseDate').value = today;
+        render();
+        $('expenseName').focus();
+        showToast('Expense added successfully.');
+      });
+
+      $('settingsForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        const month = currentMonth();
+        const budgetRaw = $('monthlyBudget').value;
+        const goalRaw = $('savingsGoal').value;
+        const savedRaw = $('savedAmount').value;
+        const validAmount = v => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 100000000);
+        if (![budgetRaw, goalRaw, savedRaw].every(validAmount)) { showToast('Enter valid amounts (zero or more).'); return; }
+        data.plans[month] = { budget: numberValue(budgetRaw), goal: numberValue(goalRaw), saved: numberValue(savedRaw) };
+        persist(); render(); showToast('Your monthly plan was saved.');
+      });
+
+      $('transactionsList').addEventListener('click', function (event) {
+        const button = event.target.closest('[data-delete]');
+        if (!button) return;
+        const item = data.expenses.find(expense => String(expense.id) === button.dataset.delete);
+        if (!item) return;
+        data.expenses = data.expenses.filter(expense => String(expense.id) !== button.dataset.delete);
+        persist(); render(); showToast('Expense deleted.');
+      });
+      $('searchTransactions').addEventListener('input', render);
+      $('filterCategory').addEventListener('change', render);
+      $('exportBtn').addEventListener('click', function () {
+        const items = monthlyExpenses(currentMonth()).sort((a, b) => a.date.localeCompare(b.date));
+        if (!items.length) { showToast('There are no expenses to export for this month.'); return; }
+        const csvCell = value => `"${String(value == null ? '' : value).replace(/"/g, '""')}"`;
+        const rows = [['Date', 'Name', 'Category', 'Amount (INR)', 'Note'], ...items.map(item => [item.date, item.name, item.category, Number(item.amount).toFixed(2), item.note || ''])];
+        const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = `pocketwise-${currentMonth()}.csv`;
+        document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+        showToast('Your CSV file is ready.');
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
